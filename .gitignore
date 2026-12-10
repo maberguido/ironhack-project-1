@@ -24,3 +24,8 @@ venv/
 crash.log
 *.tfvars
 *.tfvars.json
+.env
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
