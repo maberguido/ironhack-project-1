@@ -29,7 +29,7 @@ resource "aws_lb_target_group" "result" {
   vpc_id   = aws_vpc.main.id
 
   health_check {
-    path    = "/result"
+    path    = "/result/"
     matcher = "200"
   }
 }
