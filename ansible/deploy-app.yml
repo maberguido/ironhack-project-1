@@ -55,8 +55,8 @@
           DB_PASSWORD: "{{ db_password }}"
           VOTING_MODE: every-click
 
-- name: Deploy vote and result on the frontend instance
-  hosts: frontend
+- name: Deploy vote on the vote instance
+  hosts: vote
   become: true
 
   tasks:
@@ -72,6 +72,11 @@
           REDIS_HOST: "{{ backend_ip }}"
           VOTING_MODE: every-click
 
+- name: Deploy result on the result instance
+  hosts: result
+  become: true
+
+  tasks:
     - name: Run the result container
       community.docker.docker_container:
         name: result
@@ -79,7 +84,7 @@
         state: started
         restart_policy: always
         ports:
-          - "8081:80"
+          - "80:80"
         env:
           PG_HOST: "{{ db_ip }}"
           PG_PASSWORD: "{{ db_password }}"

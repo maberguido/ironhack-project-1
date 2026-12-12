@@ -8,16 +8,44 @@ data "aws_ami" "ubuntu" {
   }
 }
 
-resource "aws_instance" "frontend" {
+resource "aws_instance" "bastion" {
   ami                    = data.aws_ami.ubuntu.id
   instance_type          = "t3.micro"
   subnet_id              = aws_subnet.public.id
+  vpc_security_group_ids = [aws_security_group.bastion.id]
+  key_name               = aws_key_pair.main.key_name
+
+  tags = {
+    Name = "gm-bastion"
+  }
+}
+
+resource "aws_instance" "vote" {
+  ami                    = data.aws_ami.ubuntu.id
+  instance_type          = "t3.micro"
+  subnet_id              = aws_subnet.private_app.id
   vpc_security_group_ids = [aws_security_group.frontend.id]
   key_name               = aws_key_pair.main.key_name
 
   tags = {
-    Name = "gm-frontend"
+    Name = "gm-vote"
   }
+
+  depends_on = [aws_route.private_to_nat]
+}
+
+resource "aws_instance" "result" {
+  ami                    = data.aws_ami.ubuntu.id
+  instance_type          = "t3.micro"
+  subnet_id              = aws_subnet.private_app.id
+  vpc_security_group_ids = [aws_security_group.frontend.id]
+  key_name               = aws_key_pair.main.key_name
+
+  tags = {
+    Name = "gm-result"
+  }
+
+  depends_on = [aws_route.private_to_nat]
 }
 
 resource "aws_instance" "backend" {
@@ -46,16 +74,4 @@ resource "aws_instance" "db" {
   }
 
   depends_on = [aws_route.private_to_nat]
-}
-
-resource "aws_instance" "bastion" {
-  ami                    = data.aws_ami.ubuntu.id
-  instance_type          = "t3.micro"
-  subnet_id              = aws_subnet.public.id
-  vpc_security_group_ids = [aws_security_group.bastion.id]
-  key_name               = aws_key_pair.main.key_name
-
-  tags = {
-    Name = "gm-bastion"
-  }
 }

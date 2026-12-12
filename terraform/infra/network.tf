@@ -27,6 +27,27 @@ resource "aws_subnet" "public" {
   }
 }
 
+resource "aws_subnet" "public_b" {
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = "10.20.2.0/24"
+  availability_zone       = "eu-central-1b"
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name = "gm-public-subnet-b"
+  }
+}
+
+resource "aws_subnet" "private_app" {
+  vpc_id            = aws_vpc.main.id
+  cidr_block        = "10.20.31.0/24"
+  availability_zone = "eu-central-1a"
+
+  tags = {
+    Name = "gm-private-app-subnet"
+  }
+}
+
 resource "aws_subnet" "private_backend" {
   vpc_id            = aws_vpc.main.id
   cidr_block        = "10.20.11.0/24"
@@ -71,6 +92,16 @@ resource "aws_route_table" "private" {
 resource "aws_route_table_association" "public" {
   subnet_id      = aws_subnet.public.id
   route_table_id = aws_route_table.public.id
+}
+
+resource "aws_route_table_association" "public_b" {
+  subnet_id      = aws_subnet.public_b.id
+  route_table_id = aws_route_table.public.id
+}
+
+resource "aws_route_table_association" "private_app" {
+  subnet_id      = aws_subnet.private_app.id
+  route_table_id = aws_route_table.private.id
 }
 
 resource "aws_route_table_association" "private_backend" {

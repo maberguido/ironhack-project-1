@@ -23,9 +23,9 @@ resource "aws_security_group" "bastion" {
   }
 }
 
-resource "aws_security_group" "frontend" {
-  name        = "gm-frontend-sg"
-  description = "Vote and Result: web from internet, SSH from my IP"
+resource "aws_security_group" "alb" {
+  name        = "gm-alb-sg"
+  description = "ALB: HTTP from internet"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -36,20 +36,29 @@ resource "aws_security_group" "frontend" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  ingress {
-    description = "HTTPS from internet"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
+  tags = {
+    Name = "gm-alb-sg"
+  }
+}
+
+resource "aws_security_group" "frontend" {
+  name        = "gm-frontend-sg"
+  description = "Vote and Result: web from internet, SSH from my IP"
+  vpc_id      = aws_vpc.main.id
+
   ingress {
-    description = "Result app from internet"
-    from_port   = 8081
-    to_port     = 8081
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "HTTP from ALB only"
+    from_port       = 80
+    to_port         = 80
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
   }
 
   ingress {
@@ -78,7 +87,7 @@ resource "aws_security_group" "backend" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description     = "Redis from frontend"
+    description     = "Redis from vote (frontend)"
     from_port       = 6379
     to_port         = 6379
     protocol        = "tcp"
