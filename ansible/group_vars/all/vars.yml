@@ -1,3 +1,3 @@
-backend_ip: "10.20.11.74"
-db_ip: "10.20.21.170"
+backend_ip: "10.20.11.223"
+db_ip: "10.20.21.210"
 docker_user: guimaber26
