@@ -1,0 +1,85 @@
+- name: Deploy PostgreSQL on the db instance
+  hosts: db
+  become: true
+
+  tasks:
+    - name: Create a volume for the Postgres data
+      community.docker.docker_volume:
+        name: gm-db-data
+
+    - name: Run the Postgres container
+      community.docker.docker_container:
+        name: db
+        image: postgres:18-alpine
+        state: started
+        restart_policy: always
+        ports:
+          - "5432:5432"
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: "{{ db_password }}"
+        volumes:
+          - gm-db-data:/var/lib/postgresql
+
+- name: Deploy Redis and the worker on the backend instance
+  hosts: backend
+  become: true
+
+  tasks:
+    - name: Create a Docker network for redis and worker
+      community.docker.docker_network:
+        name: gm-backend-net
+
+    - name: Run the Redis container
+      community.docker.docker_container:
+        name: redis
+        image: redis:alpine
+        state: started
+        restart_policy: always
+        ports:
+          - "6379:6379"
+        networks:
+          - name: gm-backend-net
+
+    - name: Run the worker container
+      community.docker.docker_container:
+        name: worker
+        image: "{{ docker_user }}/gm-worker:latest"
+        state: started
+        restart_policy: always
+        networks:
+          - name: gm-backend-net
+        env:
+          REDIS_HOST: redis
+          DB_HOST: "{{ db_ip }}"
+          DB_PASSWORD: "{{ db_password }}"
+          VOTING_MODE: every-click
+
+- name: Deploy vote and result on the frontend instance
+  hosts: frontend
+  become: true
+
+  tasks:
+    - name: Run the vote container
+      community.docker.docker_container:
+        name: vote
+        image: "{{ docker_user }}/gm-vote:latest"
+        state: started
+        restart_policy: always
+        ports:
+          - "80:80"
+        env:
+          REDIS_HOST: "{{ backend_ip }}"
+          VOTING_MODE: every-click
+
+    - name: Run the result container
+      community.docker.docker_container:
+        name: result
+        image: "{{ docker_user }}/gm-result:latest"
+        state: started
+        restart_policy: always
+        ports:
+          - "8081:80"
+        env:
+          PG_HOST: "{{ db_ip }}"
+          PG_PASSWORD: "{{ db_password }}"
